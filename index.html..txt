@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Футбольный сайт для детей — Расписания игр</title>
+  <style>
+    /* ========== Reset & Base ========== */
+    :root{
+      --bg:#f3f7fb;
+      --card:#ffffff;
+      --accent:#1e90ff;
+      --accent-2:#ff8c42;
+      --muted:#6b7280;
+      --success:#16a34a;
+      font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0; background:linear-gradient(180deg,var(--bg),#eaf2fb);
+      color:#0f172a; -webkit-font-smoothing:antialiased;
+      line-height:1.35; padding:20px;
+    }
+    .container{max-width:1100px;margin:0 auto;}
+
+/* ========== Header ========== */
+    header{
+      display:flex;gap:16px;align-items:center;justify-content:space-between;
+      margin-bottom:18px;
+    }
+    .brand{display:flex;gap:12px;align-items:center}
+    .logo{
+      width:64px;height:64px;border-radius:12px;display:flex;align-items:center;
+      justify-content:center;background:linear-gradient(135deg,var(--accent),var(--accent-2));
+      color:white;font-weight:700;font-size:20px;box-shadow:0 6px 18px rgba(30,144,255,.12)
+    }
+    h1{margin:0;font-size:20px}
+    p.lead{margin:0;color:var(--muted);font-size:14px}
+
+/* ========== Layout ========== */
+    .grid{
+      display:grid;grid-template-columns: 320px 1fr; gap:18px;
+    }
+
+/* ========== Sidebar ========== */
+    aside.card{
+      background:var(--card);border-radius:12px;padding:14px;box-shadow:0 6px 20px rgba(2,6,23,.06);
+      height:fit-content;
+    }
+    .teams{display:flex;flex-direction:column;gap:10px;margin-top:8px}
+    .team{
+      display:flex;gap:10px;align-items:center;padding:8px;border-radius:8px;
+      border:1px solid #eef2f7;cursor:pointer;
+    }
+    .team:hover{background:#fbfcff}
+    .team .avatar{width:40px;height:40px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-weight:700;color:white}
+    .filters{display:flex;flex-direction:column;gap:8px;margin-top:12px}
+    label.small{font-size:13px;color:var(--muted);margin-bottom:6px;display:block}
+
+/* ========== Main ========== */
+    main .controls{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+    select,input[type="date"],input[type="text"]{
+      padding:8px 10px;border-radius:8px;border:1px solid #e6eef6;background:white;font-size:14px;
+    }
+    button.btn{
+      border:0;padding:10px 12px;border-radius:10px;font-weight:600;cursor:pointer;
+      background:var(--accent);color:white;
+    }
+    button.ghost{background:transparent;border:1px solid rgba(15,23,42,.06);color:var(--muted)}
+    .controls .spacer{flex:1}
+
+/* ========== Schedule list ========== */
+    .schedule{display:flex;flex-direction:column;gap:10px}
+    .match{
+      display:flex;gap:12px;align-items:center;background:var(--card);padding:12px;border-radius:10px;box-shadow:0 6px 18px rgba(2,6,23,.04);
+    }
+    .time{min-width:120px;font-weight:700}
+    .teams-block{flex:1;display:flex;flex-direction:column}
+    .match .meta{color:var(--muted);font-size:13px;margin-top:6px}
+    .pill{padding:6px 8px;border-radius:999px;background:#f1f8ff;border:1px solid #e1f0ff;color:var(--accent);font-weight:700;font-size:13px}
+
+/* ========== Add match form ========== */
+    form.add-match{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+    form.add-match .full{grid-column:1 / -1}
+    .note{font-size:13px;color:var(--muted);margin-top:8px}
+
+/* ========== Utilities ========== */
+    .row{display:flex;gap:8px;align-items:center}
+    .small{font-size:13px;color:var(--muted)}
+    .empty{padding:30px;text-align:center;color:var(--muted);background:linear-gradient(180deg,#fff,#fbfdff);border-radius:8px;border:1px dashed #e6eef6}
+
+/* ========== Responsive ========== */
+    @media (max-width:880px){
+      .grid{grid-template-columns:1fr; }
+      .logo{width:54px;height:54px}
+      form.add-match{grid-template-columns:1fr}
+    }
+  </style>
+</head>
+<body>
+  <div class="container" id="app">
+    <header>
+      <div class="brand">
+        <div class="logo" aria-hidden="true">⚽</div>
+        <div>
+          <h1>Детский Футбол — Расписания</h1>
+          <p class="lead">Удобно планируй матчи, приглашай команду и следи за играми.</p>
+        </div>
+      </div>
+      <div class="row">
+        <button class="btn" id="printBtn" title="Печать расписания">Печать</button>
+        <button class="ghost" id="exportCsvBtn" title="Экспорт в CSV">Экспорт CSV</button>
+      </div>
+    </header>
+
+    <section class="grid">
+      <!-- SIDEBAR -->
+      <aside class="card" aria-labelledby="teamsTitle">
+        <h3 id="teamsTitle">Команды</h3>
+        <div class="teams" id="teamsList" aria-live="polite"></div>
+
+        <div class="filters" aria-label="Фильтры">
+          <div>
+            <label class="small" for="teamFilter">Фильтр по команде</label>
+            <select id="teamFilter">
+              <option value="">— Все команды —</option>
+            </select>
+          </div>
+          <div>
+            <label class="small" for="dateFrom">Дата с — до</label>
+            <div style="display:flex;gap:8px">
+              <input type="date" id="dateFrom">
+              <input type="date" id="dateTo">
+            </div>
+          </div>
+          <div>
+            <label class="small" for="searchPlace">Поиск по месту</label>
+            <input id="searchPlace" type="text" placeholder="например: Стадион Центральный">
+          </div>
+          <div style="display:flex;gap:8px;margin-top:6px">
+            <button class="btn" id="applyFilters">Применить</button>
+            <button class="ghost" id="clearFilters">Сбросить</button>
+          </div>
+        </div>
+
+        <hr style="margin:12px 0;border:none;border-top:1px solid #f1f6fb">
+
+        <h4>Добавить матч</h4>
+        <form class="add-match" id="addMatchForm" aria-label="Добавить матч">
+          <input name="teamA" id="teamA" placeholder="Команда A" required>
+          <input name="teamB" id="teamB" placeholder="Команда B" required>
+          <input name="date" id="matchDate" type="date" required>
+          <input name="time" id="matchTime" type="time" required>
+          <input name="place" id="place" placeholder="Место (стадион)" class="full" required>
+          <input name="age" id="age" placeholder="Возрастная группа (например: U10)" class="full">
+          <button type="submit" class="btn full">Добавить матч</button>
+        </form>
+
+        <p class="note">Всё сохраняется в браузере. Для общего доступа загрузите сайт на хостинг или экспортируйте CSV.</p>
+      </aside>
+
+      <!-- MAIN -->
+      <main>
+        <div class="controls" role="region" aria-label="Управление расписанием">
+          <div style="display:flex;gap:10px;align-items:center">
+            <select id="viewMode" title="Режим просмотра">
+              <option value="list">Список</option>
+              <option value="cards">Карточки</option>
+            </select>
+            <input id="quickSearch" type="text" placeholder="Быстрый поиск: команда или место">
+            <div class="small">Найдено: <span id="count">0</span></div>
+          </div>
+          <div class="spacer"></div>
+          <button class="ghost" id="resetSample">Загрузить пример</button>
+          <button class="ghost" id="clearAll">Удалить всё</button>
+        </div>
+
+        <section id="scheduleArea">
+          <div id="scheduleList" class="schedule" aria-live="polite"></div>
+        </section>
+      </main>
+    </section>
+  </div>
+
+  <script>
+    /*********
+     * Data & Utilities
+     *********/
+    const LS_KEY = 'kids-football-schedule-v1';
+
+    // Sample data
+    const SAMPLE_TEAMS = [
+      { id: 'tigers', name: 'Тигры', color: '#ff7a7a' },
+      { id: 'eagles', name: 'Орлы', color: '#7ac7ff' },
+      { id: 'lions', name: 'Львы', color: '#ffd36b' },
+      { id: 'rangers', name: 'Рейнджеры', color: '#9affb2' }
+    ];
+
+    const SAMPLE_MATCHES = [
+      { id: uid(), teamA: 'Тигры', teamB: 'Орлы', date: addDaysISO(1), time: '10:00', place:'Стадион Центральный', age:'U10'},
+      { id: uid(), teamA: 'Львы', teamB: 'Рейнджеры', date: addDaysISO(2), time: '12:30', place:'Школьный стадион', age:'U12'},
+      { id: uid(), teamA: 'Орлы', teamB: 'Львы', date: addDaysISO(5), time: '09:00', place:'Парк Игровой', age:'U10'},
+    ];
+
+    function uid(){ return 'id'+Math.random().to
